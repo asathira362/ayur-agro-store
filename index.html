@@ -1,0 +1,818 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ayur Agro | Online Store</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f7f8f3;color:#243326}
+header{background:#245b35;color:white;padding:20px;text-align:center}
+header h1{margin:0;font-size:28px}
+header p{margin:7px 0 0}
+nav{background:#fff;padding:12px;text-align:center;box-shadow:0 2px 5px #ddd}
+nav button{margin:4px}
+button{border:0;border-radius:7px;padding:10px 15px;background:#28643c;color:white;cursor:pointer}
+button:hover{background:#194a2b}
+button:disabled{opacity:.5;cursor:not-allowed}
+.container{max-width:1100px;margin:22px auto;padding:0 15px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.products{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px;margin-top:18px}
+.card{background:white;border-radius:12px;padding:14px;box-shadow:0 2px 9px #00000012}
+.card img{width:100%;height:180px;object-fit:contain;background:#fff;border-radius:8px}
+.card h3{margin:10px 0 5px}
+.price{font-weight:bold;color:#245b35;font-size:18px}
+.stock{font-size:13px;color:#555;margin:8px 0}
+.panel{background:white;padding:18px;border-radius:12px;margin-top:20px;box-shadow:0 2px 9px #00000012}
+input,textarea{width:100%;padding:11px;margin:6px 0 12px;border:1px solid #ccc;border-radius:6px;font:inherit}
+label{font-size:14px;font-weight:bold}
+.hidden{display:none}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.admin-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.secondary{background:#68756b}
+.danger{background:#b52f2f}
+#message{padding:10px;margin:10px 0;border-radius:6px;background:#eef5e9}
+#orderMessage,#storeMessage,#adminMessage{overflow-wrap:anywhere;margin-top:12px}
+footer{text-align:center;padding:25px;color:#666}
+@media(max-width:550px){.row{grid-template-columns:1fr}}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>AYUR AGRO</h1>
+  <p>Quality Products • Made with Care</p>
+</header>
+
+<nav>
+  <button onclick="showStore()">Home / Products</button>
+  <button onclick="showLogin()">Admin Login</button>
+  <button onclick="showCart()">My Cart (<span id="cartCount">0</span>)</button>
+</nav>
+
+<main class="container">
+
+  <!-- CUSTOMER PRODUCTS -->
+  <section id="storeSection">
+    <div class="top">
+      <div>
+        <h2>Our Products</h2>
+        <p>Choose your favourite Ayur Agro products.</p>
+      </div>
+    </div>
+    <div id="storeMessage"></div>
+    <div id="productList" class="products">Loading products...</div>
+  </section>
+  <section style="padding:25px; background:#f5f5f0; margin:20px; border-radius:10px;">
+
+  <h2>Privacy Policy</h2>
+
+  <p>Ayur Agro respects your privacy and takes care of your personal information.</p>
+
+  <h3>Information We Collect</h3>
+  <p>We collect customer name, mobile number, delivery address, PIN code and order details when you place an order.</p>
+
+  <h3>How We Use Your Information</h3>
+  <p>Your information is used only to process orders, arrange delivery and contact you regarding your purchase.</p>
+
+  <h3>Information Sharing</h3>
+  <p>Customer information may be shared with delivery partners only when required to complete delivery.</p>
+
+  <h3>Data Security</h3>
+  <p>We take reasonable steps to protect customer information from unauthorized access.</p>
+
+  <h3>Contact Us</h3>
+  <p>For privacy-related questions, contact us on WhatsApp: 9080195896.</p>
+
+</section>
+
+  <!-- CUSTOMER CART AND CHECKOUT -->
+  <section id="cartSection" class="panel hidden">
+    <h2>My Cart</h2>
+
+    <div id="cartItems"></div>
+    <h3 id="cartTotal">Total: ₹0</h3>
+
+    <h3>Customer Details</h3>
+
+    <form id="checkoutForm" onsubmit="placeOrder(event)">
+
+      <label>Customer Name</label>
+      <input id="customerName" required minlength="2"
+        placeholder="Enter your name">
+
+      <label>Mobile Number</label>
+      <input id="customerPhone" type="tel" required
+        pattern="[0-9]{10}" maxlength="10"
+        inputmode="numeric"
+        placeholder="10 digit mobile number">
+
+      <label>Full Address</label>
+      <textarea id="customerAddress" required minlength="5"
+        placeholder="House name, place, district"></textarea>
+
+      <label>PIN Code</label>
+      <input id="customerPincode" required
+        inputmode="numeric" pattern="[0-9]{6}"
+        maxlength="6" placeholder="6 digit PIN code">
+
+      <p><b>Payment Method: Cash on Delivery (COD)</b></p>
+
+      <button type="submit" id="placeOrderBtn">Place Order</button>
+    </form>
+
+    <p id="orderMessage"></p>
+  </section>
+
+  <!-- ADMIN LOGIN -->
+  <section id="loginSection" class="panel hidden">
+    <h2>Admin Login</h2>
+
+    <label>Email</label>
+    <input id="adminEmail" type="email" placeholder="Admin email">
+
+    <label>Password</label>
+    <input id="adminPassword" type="password" placeholder="Password">
+
+    <button onclick="adminLogin()">Login</button>
+    <p id="loginMessage"></p>
+  </section>
+
+  <!-- ADMIN PANEL -->
+  <section id="adminSection" class="hidden">
+
+    <div class="panel">
+      <div class="top">
+        <h2>Ayur Agro Admin Panel</h2>
+        <button class="secondary" onclick="adminLogout()">Logout</button>
+      </div>
+
+      <p>Add products and update photos, MRP, descriptions and stock.</p>
+      <div id="adminMessage"></div>
+      <button onclick="loadAdminOrders()">View Customer Orders</button>
+
+<div id="adminOrders" class="panel">
+  <h3>Customer Orders</h3>
+  <div id="ordersList">Click View Customer Orders</div>
+</div>
+    </div>
+
+    <div class="panel">
+      <h3 id="formTitle">Add New Product</h3>
+
+      <input type="hidden" id="editId">
+
+      <label>Product Name</label>
+      <input id="pName" placeholder="Example: Murukku 200g">
+
+      <div class="row">
+        <div>
+          <label>Category</label>
+          <input id="pCategory" placeholder="Snacks">
+        </div>
+
+        <div>
+          <label>MRP (₹)</label>
+          <input id="pMrp" type="number" min="0" step="0.01" placeholder="100">
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label>Stock Quantity</label>
+          <input id="pStock" type="number" min="0" step="1" placeholder="10">
+        </div>
+
+        <div>
+          <label>Product Photo</label>
+          <input id="pImage" type="file" accept="image/*">
+        </div>
+      </div>
+
+      <label>Description</label>
+      <textarea id="pDescription" rows="3" placeholder="Product details"></textarea>
+
+      <button onclick="saveProduct()">Save Product</button>
+      <button class="secondary" onclick="clearForm()">Clear</button>
+    </div>
+
+    <div class="panel">
+      <h3>Manage Products</h3>
+      <div id="adminProducts" class="products"></div>
+    </div>
+
+  </section>
+
+</main>
+
+<footer><footer style="background:#23452f; color:white; padding:25px 15px; text-align:center; margin-top:30px;">
+
+  <h3>AYUR AGRO</h3>
+
+  <p>AYUR AGRO ANANTHA PRIVATE LIMITED</p>
+
+  <p>Quality Products, Delivered with Care.</p>
+
+  <p>WhatsApp: 9080195896</p>
+
+  <p>GSTIN: 32ABACA7160P1ZJ</p>
+
+  <p>FSSAI License No:21324134000896</p>
+
+  <p style="font-size:13px;">
+    © 2026 Ayur Agro. All rights reserved.
+  </p>
+
+</footer>
+<section style="padding:25px; background:#f5f5f0; margin:20px; border-radius:10px;">
+
+  <h2>Shipping Policy</h2>
+
+  <p>Ayur Agro aims to deliver quality products safely to our customers.</p>
+
+  <h3>Delivery Area</h3>
+  <p>Currently, delivery availability is subject to serviceable PIN codes in Kerala.</p>
+
+  <h3>Delivery Charges</h3>
+  <p>Delivery charges, if applicable, will be informed before order confirmation.</p>
+
+  <h3>Delivery Time</h3>
+  <p>Expected delivery time will be communicated after order confirmation.</p>
+
+  <h3>Order Dispatch</h3>
+  <p>Orders will be processed after confirmation, subject to product availability.</p>
+
+  <h3>Delivery Delays</h3>
+  <p>Delivery may be delayed due to courier or unforeseen circumstances.</p>
+
+  <p>For delivery enquiries, contact us on WhatsApp: 9080195896.</p>
+
+</section>
+
+<script>
+
+// SUPABASE SETTINGS
+const SUPABASE_URL = "https://iwyfunkennvgscqhbjmf.supabase.co";
+const SUPABASE_KEY = "sb_publishable_j3-ctqwuZ22lmom5OF9VuQ_1P4Nlf8s";
+const BUCKET_NAME = "Product images";
+const WHATSAPP_NUMBER = "919080195896";
+
+if (!window.supabase) {
+  document.getElementById("productList").textContent =
+    "Supabase library failed to load. Please refresh the website.";
+  throw new Error("Supabase library not loaded");
+}
+
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+let cart = [];
+let currentProducts = [];
+
+// PAGE NAVIGATION
+function showSection(id) {
+  ["storeSection","cartSection","loginSection","adminSection"].forEach(x => {
+    document.getElementById(x).classList.add("hidden");
+  });
+
+  document.getElementById(id).classList.remove("hidden");
+}
+
+function showStore() {
+  showSection("storeSection");
+  loadProducts();
+}
+
+function showLogin() {
+  showSection("loginSection");
+}
+
+function showCart() {
+  showSection("cartSection");
+  renderCart();
+}
+
+function message(id, text) {
+  document.getElementById(id).textContent = text;
+}
+
+// LOAD PRODUCTS
+async function loadProducts() {
+  const area = document.getElementById("productList");
+  area.textContent = "Loading products...";
+
+  try {
+    const { data, error } = await db.from("products")
+      .select("*")
+      .eq("is_active", true)
+      .order("created_at", { ascending: false });
+
+    if (error) throw error;
+
+    currentProducts = data || [];
+    renderProducts();
+
+  } catch (error) {
+    area.textContent = "Could not load products: " + error.message;
+  }
+}
+
+// DISPLAY PRODUCTS
+function renderProducts() {
+  const area = document.getElementById("productList");
+
+  if (!currentProducts.length) {
+    area.textContent = "Products will be added soon.";
+    return;
+  }
+
+  area.innerHTML = "";
+
+  currentProducts.forEach(p => {
+    const card = document.createElement("div");
+    card.className = "card";
+
+    const img = document.createElement("img");
+    img.src = p.image_url || "";
+    img.alt = p.name;
+
+    const title = document.createElement("h3");
+    title.textContent = p.name;
+
+    const price = document.createElement("div");
+    price.className = "price";
+    price.textContent = "MRP: ₹" + Number(p.mrp).toFixed(2);
+
+    const stock = document.createElement("div");
+    stock.className = "stock";
+    stock.textContent = Number(p.stock) > 0
+      ? "In stock: " + p.stock
+      : "Out of stock";
+
+    const desc = document.createElement("p");
+    desc.textContent = p.description || "";
+
+    const btn = document.createElement("button");
+    btn.textContent = "Add to Cart";
+    btn.disabled = Number(p.stock) <= 0;
+    btn.onclick = () => addToCart(p.id);
+
+    card.append(img, title, price, stock, desc, btn);
+    area.appendChild(card);
+  });
+}
+
+// ADD TO CART
+function addToCart(id) {
+  const p = currentProducts.find(x => x.id === id);
+
+  if (!p) return;
+
+  const item = cart.find(x => x.id === id);
+
+  if (item) {
+    if (item.quantity >= Number(p.stock)) {
+      alert("Available stock limit reached.");
+      return;
+    }
+    item.quantity++;
+  } else {
+    cart.push({ ...p, quantity: 1 });
+  }
+
+  updateCartCount();
+  alert("Added to cart!");
+}
+
+function updateCartCount() {
+  document.getElementById("cartCount").textContent =
+    cart.reduce((sum, x) => sum + x.quantity, 0);
+}
+
+// DISPLAY CART
+function renderCart() {
+  const area = document.getElementById("cartItems");
+  area.innerHTML = "";
+
+  if (!cart.length) {
+    area.textContent = "Your cart is empty.";
+    document.getElementById("cartTotal").textContent = "Total: ₹0";
+    return;
+  }
+
+  let total = 0;
+
+  cart.forEach(item => {
+    total += Number(item.mrp) * item.quantity;
+
+    const line = document.createElement("p");
+    line.textContent =
+      item.name + " × " + item.quantity +
+      " — ₹" + (Number(item.mrp) * item.quantity).toFixed(2);
+
+    area.appendChild(line);
+  });
+
+  document.getElementById("cartTotal").textContent =
+    "Total: ₹" + total.toFixed(2);
+}
+
+// PLACE COD ORDER
+async function placeOrder(event) {
+  event.preventDefault();
+
+  if (!cart.length) {
+    alert("Your cart is empty.");
+    return;
+
+  }
+ const whatsappTab = window.open("about:blank", "_blank");
+  const btn = document.getElementById("placeOrderBtn");
+  const msg = document.getElementById("orderMessage");
+
+  btn.disabled = true;
+  btn.textContent = "Placing Order...";
+  msg.textContent = "";
+
+  try {
+    const items = cart.map(item => ({
+      id: item.id,
+      quantity: item.quantity
+    }));
+
+    const { data, error } = await db.rpc("place_cod_order", {
+      p_customer_name: document.getElementById("customerName").value.trim(),
+      p_phone: document.getElementById("customerPhone").value.trim(),
+      p_address: document.getElementById("customerAddress").value.trim(),
+      p_pincode: document.getElementById("customerPincode").value.trim(),
+      p_items: items
+    });
+
+    if (error) throw error;
+
+    msg.textContent =
+      "Order placed successfully! Order ID: " + data.order_id +
+      " | Total: ₹" + data.total_amount;
+      const customerName = document.getElementById("customerName").value.trim();
+const customerPhone = document.getElementById("customerPhone").value.trim();
+const customerAddress = document.getElementById("customerAddress").value.trim();
+const customerPincode = document.getElementById("customerPincode").value.trim();
+
+const orderText =
+  "New Ayur Agro Order\n" +
+  "Order ID: " + data.order_id + "\n" +
+  "Customer: " + customerName + "\n" +
+  "Mobile: " + customerPhone + "\n" +
+  "Address: " + customerAddress + "\n" +
+  "PIN: " + customerPincode + "\n" +
+  "Products: " + cart.map(item => item.name + " x " + item.quantity).join(", ") + "\n" +
+  "Total: Rs. " + data.total_amount + "\n" +
+  "Payment: COD";
+
+whatsappTab.location.href =
+  "https://wa.me/" + WHATSAPP_NUMBER + "?text=" + encodeURIComponent(orderText);
+
+    cart = [];
+    updateCartCount();
+    renderCart();
+
+    document.getElementById("checkoutForm").reset();
+
+    await loadProducts();
+
+  } catch (error) {
+    msg.textContent = "Order failed: " + error.message;
+
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Place Order";
+  }
+}
+
+// ADMIN LOGIN
+async function adminLogin() {
+  message("loginMessage", "Checking login...");
+
+  const email = document.getElementById("adminEmail").value.trim();
+  const password = document.getElementById("adminPassword").value;
+
+  try {
+    const { data, error } = await db.auth.signInWithPassword({
+      email,
+      password
+    });
+
+    if (error) throw error;
+
+    const { data: isAdmin, error: adminError } =
+      await db.rpc("is_admin");
+
+    if (adminError || isAdmin !== true) {
+      await db.auth.signOut();
+      message("loginMessage", "This account does not have admin permission.");
+      return;
+    }
+
+    message("loginMessage", "Login successful.");
+    showSection("adminSection");
+    await loadAdminProducts();
+
+  } catch (error) {
+    message("loginMessage", "Login failed: " + error.message);
+  }
+}
+
+// ADMIN LOGOUT
+async function adminLogout() {
+  await db.auth.signOut();
+  showStore();
+}
+
+// ADMIN PRODUCT LIST
+async function loadAdminProducts() {
+  const area = document.getElementById("adminProducts");
+  area.textContent = "Loading products...";
+
+  const { data, error } = await db.from("products")
+    .select("*")
+    .order("created_at", { ascending: false });
+
+  area.innerHTML = "";
+
+  if (error) {
+    area.textContent = error.message;
+    return;
+  }
+
+  (data || []).forEach(p => {
+    const card = document.createElement("div");
+    card.className = "card";
+
+    const title = document.createElement("h3");
+    title.textContent = p.name;
+
+    const info = document.createElement("p");
+    info.textContent = "MRP ₹" + p.mrp + " | Stock: " + p.stock;
+
+    const edit = document.createElement("button");
+    edit.textContent = "Edit";
+    edit.onclick = () => editProduct(p);
+
+    const del = document.createElement("button");
+    del.textContent = "Delete";
+    del.className = "danger";
+    del.onclick = () => deleteProduct(p.id);
+
+    const actions = document.createElement("div");
+    actions.className = "admin-actions";
+
+    actions.append(edit, del);
+    card.append(title, info, actions);
+    area.appendChild(card);
+  });
+}
+
+// EDIT PRODUCT
+function editProduct(p) {
+  document.getElementById("editId").value = p.id;
+  document.getElementById("pName").value = p.name || "";
+  document.getElementById("pCategory").value = p.category || "";
+  document.getElementById("pMrp").value = p.mrp || "";
+  document.getElementById("pStock").value = p.stock || 0;
+  document.getElementById("pDescription").value = p.description || "";
+
+  document.getElementById("formTitle").textContent = "Edit Product";
+
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+// CLEAR PRODUCT FORM
+function clearForm() {
+  ["editId","pName","pCategory","pMrp","pStock","pDescription","pImage"]
+    .forEach(id => {
+      document.getElementById(id).value = "";
+    });
+
+  document.getElementById("formTitle").textContent = "Add New Product";
+}
+
+// SAVE PRODUCT
+async function saveProduct() {
+  const id = document.getElementById("editId").value;
+  const name = document.getElementById("pName").value.trim();
+  const mrp = Number(document.getElementById("pMrp").value);
+  const stock = Number(document.getElementById("pStock").value);
+
+  if (!name || !Number.isFinite(mrp) || mrp <= 0 ||
+      !Number.isInteger(stock) || stock < 0) {
+    message("adminMessage", "Enter a product name, valid MRP and stock quantity.");
+    return;
+  }
+
+  let imageUrl = null;
+  const file = document.getElementById("pImage").files[0];
+
+  if (file) {
+    const safeName = file.name.replace(/[^a-zA-Z0-9.-]/g, "-");
+    const path = Date.now() + "-" + safeName;
+
+    const { error: uploadError } =
+      await db.storage.from(BUCKET_NAME).upload(path, file, { upsert: false });
+
+    if (uploadError) {
+      message("adminMessage", "Photo upload failed: " + uploadError.message);
+      return;
+    }
+
+    imageUrl = db.storage.from(BUCKET_NAME).getPublicUrl(path).data.publicUrl;
+  }
+
+  const product = {
+    name,
+    category: document.getElementById("pCategory").value.trim(),
+    mrp,
+    stock,
+    description: document.getElementById("pDescription").value.trim(),
+    is_active: true,
+    updated_at: new Date().toISOString()
+  };
+
+  if (imageUrl) product.image_url = imageUrl;
+
+  let result;
+
+  if (id) {
+    result = await db.from("products").update(product).eq("id", id);
+  } else {
+    if (!imageUrl) {
+      message("adminMessage", "Please select a product photo before adding a new product.");
+      return;
+    }
+
+    product.image_url = imageUrl;
+    result = await db.from("products").insert(product);
+  }
+
+  if (result.error) {
+    message("adminMessage", "Save failed: " + result.error.message);
+    return;
+  }
+
+  message("adminMessage", "Product saved successfully.");
+
+  clearForm();
+  await loadAdminProducts();
+  await loadProducts();
+}
+
+// DELETE PRODUCT
+async function deleteProduct(id) {
+  if (!confirm("Delete this product?")) return;
+
+  const { error } = await db.from("products")
+    .delete()
+    .eq("id", id);
+
+  if (error) {
+    message("adminMessage", "Delete failed: " + error.message);
+    return;
+  }
+
+  message("adminMessage", "Product deleted.");
+
+  await loadAdminProducts();
+  await loadProducts();
+}
+
+async function loadAdminOrders() {
+  const area = document.getElementById("ordersList");
+  area.textContent = "Loading customer orders...";
+
+  try {
+    const { data: orders, error } = await db
+      .from("orders")
+      .select("*")
+      .order("created_at", { ascending: false });
+
+    if (error) throw error;
+
+    if (!orders || orders.length === 0) {
+      area.textContent = "No customer orders found.";
+      return;
+    }
+
+    area.innerHTML = "";
+
+    for (const order of orders) {
+      const card = document.createElement("div");
+      card.className = "card";
+
+      const heading = document.createElement("h3");
+      heading.textContent = "Order ID: " + order.id;
+
+      const details = document.createElement("p");
+      details.textContent =
+        "Customer: " + order.customer_name +
+        " | Mobile: " + order.phone +
+        " | Address: " + order.address +
+        " | PIN: " + order.pincode +
+        " | Payment: " + order.payment_method +
+        " | Total: ₹" + order.total_amount +
+        " | Status: " + order.order_status;
+
+      const itemsArea = document.createElement("p");
+      itemsArea.textContent = "Loading items...";
+
+      const { data: items, error: itemError } = await db
+        .from("order_items")
+        .select("*")
+        .eq("order_id", order.id);
+
+      if (itemError) {
+        itemsArea.textContent = "Could not load order items.";
+      } else {
+        itemsArea.textContent = "Products: " +
+          (items || []).map(item =>
+            item.product_name + " × " + item.quantity +
+            " (₹" + item.unit_price + " each)"
+          ).join(", ");
+      }
+
+      const status = document.createElement("select");
+
+      ["Pending", "Confirmed", "Shipped", "Delivered", "Cancelled"]
+        .forEach(value => {
+          const option = document.createElement("option");
+          option.value = value;
+          option.textContent = value;
+          if (value === order.order_status) option.selected = true;
+          status.appendChild(option);
+        });
+
+      const updateButton = document.createElement("button");
+      updateButton.textContent = "Update Status";
+
+      updateButton.onclick = async () => {
+        updateButton.disabled = true;
+
+        const { error } = await db
+          .from("orders")
+          .update({ order_status: status.value })
+          .eq("id", order.id);
+
+        updateButton.disabled = false;
+
+        if (error) {
+          alert("Status update failed: " + error.message);
+        } else {
+          alert("Order status updated.");
+          loadAdminOrders();
+        }
+      };
+
+      const divider = document.createElement("hr");
+
+      card.append(heading, details, itemsArea, status, updateButton, divider);
+      area.appendChild(card);
+    }
+
+  } catch (error) {
+    area.textContent = "Could not load orders: " + error.message;
+  }
+}
+
+// START WEBSITE
+showStore();
+
+</script>
+<section style="padding:25px; background:#f5f5f0; margin:20px; border-radius:10px;">
+
+  <h2>Terms & Conditions</h2>
+
+  <p>Welcome to Ayur Agro. By placing an order through our website, you agree to the following terms.</p>
+
+  <h3>Orders</h3>
+  <p>All orders are subject to product availability and confirmation.</p>
+
+  <h3>Pricing</h3>
+  <p>Product prices are displayed in Indian Rupees (INR). Prices may change without prior notice.</p>
+
+  <h3>Payment</h3>
+  <p>Currently, we accept Cash on Delivery (COD).</p>
+
+  <h3>Delivery</h3>
+  <p>Delivery depends on serviceable PIN codes and product availability.</p>
+
+  <h3>Order Cancellation</h3>
+  <p>Please contact us as soon as possible if you wish to cancel an order.</p>
+
+  <h3>Contact</h3>
+  <p>For questions, contact Ayur Agro on WhatsApp: 9080195896.</p>
+
+</section>
+</body>
+</html>
