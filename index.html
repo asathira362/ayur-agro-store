@@ -452,6 +452,24 @@ async function placeOrder(event) {
     });
 
     if (error) throw error;
+        // Send order email notification
+    try {
+      const { error: emailError } = await db.functions.invoke(
+        "send-order-notification",
+        {
+          body: {
+            order_id: data.order_id,
+            phone: document.getElementById("customerPhone").value.trim()
+          }
+        }
+      );
+
+      if (emailError) {
+        console.error("Email notification failed:", emailError);
+      }
+    } catch (emailError) {
+      console.error("Email notification error:", emailError);
+    }
 
     msg.textContent =
       "Order placed successfully! Order ID: " + data.order_id +
