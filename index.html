@@ -464,13 +464,13 @@ async function placeOrder(event) {
         }
       );
 
-      if (emailError) {
-        console.error("Email notification failed:", emailError);
-      }
-    } catch (emailError) {
-      console.error("Email notification error:", emailError);
-    }
-
+    if (emailError) {
+  console.error("Email notification failed:", emailError);
+  msg.textContent =
+    "Order placed, but email failed: " + emailError.message;
+} else {
+  console.log("Order email notification sent successfully.");
+}
     msg.textContent =
       "Order placed successfully! Order ID: " + data.order_id +
       " | Total: ₹" + data.total_amount;
